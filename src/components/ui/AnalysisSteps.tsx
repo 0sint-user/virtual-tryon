@@ -38,14 +38,14 @@ export function AnalysisSteps({ steps, progress }: { steps: readonly AnalysisSte
 function StepCard({ step, state }: { step: AnalysisStep; state: StepState }) {
   return (
     <div
-      className={`flex flex-col items-center gap-2 rounded-[16px] border bg-surface px-1.5 py-3 transition-colors duration-300 ${
+      className={`flex flex-col items-center gap-1.5 rounded-[14px] border bg-surface px-1 py-2.5 transition-colors duration-300 ${
         state === StepState.Pending ? "border-stroke opacity-55" : "border-stroke"
       }`}
     >
-      <span className={`flex h-7 w-7 items-center justify-center ${state === StepState.Active ? "text-second" : "text-main"}`}>
+      <span className={`h-[clamp(18px,5.5vw,24px)] w-[clamp(18px,5.5vw,24px)] ${state === StepState.Active ? "text-second" : "text-main"}`}>
         {step.icon}
       </span>
-      <span className="text-center text-[10px] font-medium leading-[1.25] text-main">{step.title}</span>
+      <span className="text-center text-[clamp(9px,2.6vw,10.5px)] font-medium leading-[1.2] text-main">{step.title}</span>
       <StepStatus state={state} />
     </div>
   );
@@ -54,7 +54,7 @@ function StepCard({ step, state }: { step: AnalysisStep; state: StepState }) {
 function StepStatus({ state }: { state: StepState }) {
   if (state === StepState.Done) {
     return (
-      <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden>
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" aria-hidden>
         <circle cx="10" cy="10" r="9" fill="var(--color-success)" />
         <path d="m6 10.3 2.6 2.5L14 7.6" stroke="#fff" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -62,11 +62,11 @@ function StepStatus({ state }: { state: StepState }) {
   }
   if (state === StepState.Active) {
     return (
-      <span className="h-5 w-5 rounded-full border-2 border-stroke border-t-second animate-spin-slow" aria-hidden />
+      <span className="h-[18px] w-[18px] rounded-full border-2 border-stroke border-t-second animate-spin-slow" aria-hidden />
     );
   }
   return (
-    <span className="flex h-5 items-center gap-[3px]" aria-hidden>
+    <span className="flex h-[18px] items-center gap-[3px]" aria-hidden>
       {[0, 1, 2].map((dot) => (
         <span
           key={dot}

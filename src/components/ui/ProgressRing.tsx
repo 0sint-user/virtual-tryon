@@ -4,7 +4,7 @@ export function ProgressRing({ value }: { value: number }) {
   const circumference = 2 * Math.PI * radius;
 
   return (
-    <div className="relative mx-auto h-[200px] w-[200px]">
+    <div className="relative aspect-square w-[clamp(150px,52vw,208px)] max-h-full">
       <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90">
         <defs>
           <linearGradient id="ring-gold" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -27,9 +27,9 @@ export function ProgressRing({ value }: { value: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
-        <span className="display-title text-[52px] leading-none tabular-nums">
+        <span className="display-title text-[clamp(34px,13vw,52px)] leading-none tabular-nums">
           {Math.round(clamped * 100)}
-          <span className="text-[34px]">%</span>
+          <span className="text-[0.66em]">%</span>
         </span>
       </div>
     </div>
