@@ -1,36 +1,190 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Виртуальная примерочная
 
-## Getting Started
+Мини-сервис виртуальной примерки одежды на Next.js. Пользователь загружает своё фото в полный рост и фото вещи, нейросеть `google/virtual-try-on` через fal.ai показывает, как вещь сядет.
 
-First, run the development server:
+Тестовое задание. Mobile-first, основной сценарий — iPhone.
+
+## Стек
+
+- Next.js 16 (App Router) + React 19 + TypeScript strict
+- Tailwind CSS 4 (дизайн-токены в `src/app/globals.css`)
+- fal.ai queue API, модель `google/virtual-try-on`
+- Docker + docker compose
+
+## Запуск
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+В `.env.local` положить ключ:
+
+```
+FAL_KEY=<ключ fal.ai>
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Открыть http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Docker
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+docker compose up --build
+```
 
-## Learn More
+### Без ключа
 
-To learn more about Next.js, take a look at the following resources:
+Если `FAL_KEY` не задан, приложение **не падает**, а поднимается в демо-режиме: `MockTryOnProvider` отдаёт очередь, прогресс и результат с реальными задержками. В шапке появляется бейдж «демо». Так фронт можно смотреть и отлаживать без реальных списаний.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Принудительно: `TRYON_PROVIDER=mock`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Как устроено
 
-## Deploy on Vercel
+### Ключ не покидает сервер
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Браузер ходит только в свои роуты (`/api/tryon`, `/api/asset`). `FAL_KEY` читается на сервере, в клиентский бандл не попадает — переменная без префикса `NEXT_PUBLIC_`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+Браузер → POST /api/tryon (multipart)
+        → сервер: валидация → upload в fal storage → queue submit
+        ← { id, status, pollAfterMs }
+Браузер → GET /api/tryon/{id}  (поллинг с интервалом от сервера)
+        ← { status, images[] }
+```
+
+### Что сделано для iPhone
+
+Три вещи ломают загрузку с айфона, все три закрыты на клиенте до отправки:
+
+1. **HEIC.** Если в настройках «Фото → Перенос на Mac или ПК» стоит «Переносить оригиналы», Safari отдаёт `.heic`, который не открывает ни один браузер, кроме самого Safari. `HeicImageDecoder` сначала пробует декодировать нативно, и только если не вышло — подключает `heic-to` (wasm, ~1 МБ) динамическим импортом. Пользователи с JPEG этот вес не скачивают.
+
+2. **EXIF-ориентация.** Фото с айфона приходит повёрнутым, поворот лежит в EXIF-теге. Если не выправить, модель получает лежачий силуэт. `ExifOrientationReader` читает тег 0x0112 из APP1-сегмента, `OrientationTransform` применяет одну из 8 матриц к canvas.
+
+   Тонкость: `<img>` в Safari применяет EXIF-поворот сам, а `createImageBitmap` с `imageOrientation: "none"` — нет. Двойной поворот — классический баг на этом месте. Каждый декодер сообщает флагом `orientationAlreadyApplied`, применять ли матрицу.
+
+3. **Вес.** Снимок с современного айфона — 5–12 МБ. `CanvasRenderer` ужимает до 1536 px по длинной стороне ступенями по 50% (за один `drawImage` с большим коэффициентом получается алиасинг), `JpegEncoder` подбирает качество по лестнице 0.9 → 0.5, пока не уложится в целевой размер, и при необходимости уменьшает ещё. На тестовых фото: 108 КБ → 79 КБ, на реальных с айфона — в 8–15 раз.
+
+Плюс по мелочи: `viewportFit: "cover"` и `env(safe-area-inset-*)` под чёлку и индикатор, `100dvh` вместо `100vh` (иначе адресная строка Safari режет экран), `font-size: max(16px, 1rem)` на инпутах (iOS зумит поле с меньшим шрифтом), `overscroll-behavior-y: none` против pull-to-refresh на экране ожидания, `accept="image/*,.heic,.heif"` без `capture`, чтобы оставить выбор между камерой и галереей.
+
+### Состояния, которые обычно забывают
+
+- **Очередь отдельно от генерации.** `IN_QUEUE` и `IN_PROGRESS` — разные экраны: в очереди показывается позиция, при генерации — прогресс.
+- **Прогресс без вранья.** Реального процента у модели нет. `ProgressEstimator` даёт насыщающуюся кривую `1 - e^(-t/T)` с потолком 94%: полоса не замирает и не показывает 100% раньше готового результата.
+- **Анализ идёт дольше анимации.** После 45 секунд текст меняется на «модель загружена сильнее обычного» вместо зависшего «осталось чуть-чуть».
+- **Свёрнутая вкладка.** iOS Safari замораживает таймеры в фоне — поллинг встаёт. На `visibilitychange` и `focus` дёргается немедленный запрос статуса.
+- **Отмена.** Кнопка на экране ожидания рвёт `AbortController` и шлёт `DELETE` в fal, чтобы не платить за брошенную задачу.
+- **Сеть моргнула.** `RetryPolicy` с экспоненциальной паузой и джиттером; повторяются только идемпотентные и помеченные `retryable` ошибки. На локальном прогоне это уже сработало: загрузка в хранилище отвалилась по таймауту и прошла со второй попытки.
+- **Модель вернула пустой ответ.** Отдельная ветка: не «успех с пустым экраном», а понятная ошибка.
+
+### Сохранение результата
+
+`<a download>` не работает для кросс-доменной картинки — атрибут игнорируется. Поэтому файл идёт через свой роут `/api/asset`, который проксирует его с `Content-Disposition: attachment`. Хост проверяется по белому списку (`AssetProxyPolicy`), иначе роут превращается в открытый SSRF-прокси. На айфоне сначала пробуется `navigator.share` с файлом — это нативный лист «Сохранить в Фото».
+
+## Замечание по сети: fal.media недоступен из России
+
+При локальном прогоне обнаружилось, что домен `v3b.fal.media` — CDN, куда fal кладёт файлы и откуда отдаёт результат — обрывает соединение примерно на 65 КБ. Проверено тремя способами (curl по HTTP/2, curl по HTTP/1.1, `fetch` из Node): соединение закрывается со стороны сети после `bytesWritten: 65801`. При этом `queue.fal.run` работает нормально и принял тело запроса на 228 КБ за 1.5 секунды.
+
+Отсюда два решения в коде:
+
+1. **Фото уходят в модель как `data:`-URI прямо в теле запроса к очереди**, а не через хранилище fal (`FAL_UPLOAD_STRATEGY=inline` по умолчанию). Проверено: fal принимает data-URI, задача выполняется штатно. Минус — тело запроса вырастает на треть от base64, поэтому клиентское сжатие до 1.4 МБ на фото здесь не роскошь, а необходимость. Режимы `storage` и `auto` (сначала хранилище, при отказе — inline) оставлены в конфиге.
+
+2. **Результат отдаётся пользователю через свой роут `/api/asset`**, а не прямой ссылкой на `v3b.fal.media`. Иначе картинка не откроется у тех же пользователей, у которых не открывается CDN. Роут скачивает файл целиком с таймаутом и только потом отвечает — иначе при обрыве браузер показывает наполовину загруженную картинку (это ровно то, что наблюдалось до правки). Если не удалось, экран результата предлагает повторить загрузку.
+
+На Vercel с европейским или американским регионом этой проблемы нет — прокси ходит в CDN со своей стороны. Но раз конечные пользователи в России, второй пункт критичен: без него результат у части аудитории просто не отобразится.
+
+## Архитектура
+
+Слои, зависимости направлены внутрь: `core` ничего не знает о Next.js, fal.ai и React.
+
+```
+src/core/            домен: Result, иерархия ошибок, value objects, сущности, порты (интерфейсы)
+src/domain/          правила валидации (Composite: ValidationPipeline из ValidationRule)
+src/application/     use cases: SubmitTryOn, GetTryOnJob, CancelTryOnJob + DTO контракта
+src/infrastructure/  адаптеры: fal.ai, моки, HTTP-клиент, конфиг, DI-контейнер
+src/client/          браузер: пайплайн подготовки фото, сессия-автомат, API-клиент
+src/components/      React, только отображение
+```
+
+Что это даёт на практике:
+
+- **Замена провайдера — одна строка в фабрике.** `FalTryOnProvider` и `MockTryOnProvider` реализуют один порт `ITryOnProvider`. Use case не знает, с кем работает. Появится своя модель или другой вендор — добавляется третья реализация, остальной код не трогается.
+- **Ошибки типизированы.** `AppError` знает свой HTTP-статус, признак `retryable` и текст для пользователя. Роут не решает, что вернуть — он спрашивает у ошибки. Новый тип ошибки не требует правок в роутах.
+- **`Result<T, E>` вместо throw** в use cases: успех и отказ видны в сигнатуре, забыть обработать нельзя.
+- **Новое правило валидации — новый класс** в `ValidationPipeline`, без правок существующих.
+- **Пайплайн фото собран из стратегий** (`ImageDecoder` → `CanvasRenderer` → `JpegEncoder`). Понадобится WebP на выходе или AVIF на входе — добавляется реализация.
+- **Вся конфигурация в `AppConfig`**, разобранная и провалидированная в одном месте. `process.env` по коду не размазан.
+
+Состоянием экранов управляет `TryOnSession` — конечный автомат с подпиской, React читает его через `useSyncExternalStore`. Логика флоу не размазана по компонентам и тестируется без рендера.
+
+## API
+
+`GET /api/runtime` — лимиты для клиента и режим провайдера.
+
+`POST /api/tryon` — `multipart/form-data`, поля `person` и `product`.
+
+```json
+{ "id": "...", "status": "queued", "queuePosition": 1, "images": [], "error": null, "pollAfterMs": 4000 }
+```
+
+`GET /api/tryon/{id}` — статус.
+
+```json
+{ "id": "...", "status": "succeeded", "images": [{ "url": "...", "width": 768, "height": 1024 }], "pollAfterMs": 0 }
+```
+
+`DELETE /api/tryon/{id}` — отмена.
+
+`GET /api/asset?url=` — прокси картинки на скачивание.
+
+Ошибка в едином формате, статус соответствует типу:
+
+```json
+{ "error": { "code": "PAYLOAD_TOO_LARGE", "message": "Файл 31.4 МБ — это больше лимита 25.0 МБ.", "retryable": false } }
+```
+
+Интервал поллинга задаёт сервер (`pollAfterMs`) — клиент не зашивает своё расписание, и темп можно менять с бэка без релиза фронта.
+
+## Переменные окружения
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `FAL_KEY` | — | Ключ fal.ai. Без него — демо-режим |
+| `TRYON_PROVIDER` | `live` | `live` или `mock` |
+| `FAL_ENDPOINT_ID` | `google/virtual-try-on` | Модель |
+| `TRYON_VARIANTS` | `1` | Сколько картинок генерировать (1–4) |
+| `TRYON_POLL_INTERVAL_MS` | `1500` | Интервал поллинга при генерации |
+| `TRYON_MAX_POLL_INTERVAL_MS` | `4000` | Интервал поллинга в очереди |
+| `TRYON_EXPECTED_DURATION_MS` | `26000` | Ожидаемая длительность для кривой прогресса |
+| `TRYON_SUBMIT_TIMEOUT_MS` | `60000` | Потолок ожидания постановки задачи |
+| `FAL_UPLOAD_STRATEGY` | `inline` | `inline`, `storage` или `auto` — как отдавать фото модели |
+| `UPLOAD_MAX_FILE_MB` | `25` | Лимит на файл |
+| `UPLOAD_MAX_REQUEST_MB` | `12` | Лимит на запрос целиком |
+| `CLIENT_TARGET_KB` | `1400` | Целевой размер после сжатия |
+| `CLIENT_MAX_EDGE_PX` | `1536` | Длинная сторона после ресайза |
+| `MOCK_FAILURE_PERCENT` | `0` | Доля искусственных отказов в демо-режиме |
+
+Полный список — в `.env.example`.
+
+## Проверка состояний вручную
+
+```bash
+TRYON_PROVIDER=mock MOCK_FAILURE_PERCENT=100 npm run dev   # экран ошибки
+TRYON_PROVIDER=mock MOCK_QUEUE_DELAY_MS=20000 npm run dev  # длинная очередь
+TRYON_PROVIDER=mock MOCK_RUN_DURATION_MS=70000 npm run dev # генерация дольше анимации
+```
+
+## Деплой на Vercel
+
+```bash
+npx vercel --prod
+```
+
+Переменную `FAL_KEY` добавить в Project Settings → Environment Variables. `maxDuration` для `/api/tryon` — 60 секунд; сама генерация в это время не упирается, потому что работа идёт через очередь: роут только ставит задачу и сразу отвечает, а статус тянется отдельными короткими запросами.
+
+## Что осталось за рамками
+
+Сознательно не делалось, так как выходит за объём тестового: авторизация, хранение истории примерок, серверный rate limiting по IP, тесты. Слои под всё это разведены — `TryOnSession` и use cases тестируются без React и без сети, для rate limiting есть отдельная точка входа в роутах.
