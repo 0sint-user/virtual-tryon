@@ -53,7 +53,7 @@ export class ChunkedAssetRelay implements IAssetRelay {
         size: ByteSize.fromBytes(bytes.byteLength).format(),
         elapsedMs: Date.now() - startedAt,
       });
-      return Result.ok({ bytes, contentType: probe.contentType });
+      return Result.ok(RelayedAsset.of(bytes, probe.contentType));
     } catch (cause) {
       const error = AppError.wrap(cause);
       this.logger.warn("Сборка по частям не удалась", { host: target.hostname, message: error.message });

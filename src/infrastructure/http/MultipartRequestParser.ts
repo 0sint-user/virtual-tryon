@@ -3,10 +3,26 @@ import { Result } from "@/core/result/Result";
 import { BinaryAsset } from "@/core/values/BinaryAsset";
 import { ByteSize } from "@/core/values/ByteSize";
 
+export class MultipartAssets {
+  private constructor(private readonly assets: ReadonlyMap<string, BinaryAsset>) {}
+
+  static from(assets: ReadonlyMap<string, BinaryAsset>): MultipartAssets {
+    return new MultipartAssets(assets);
+  }
+
+  require(field: string): BinaryAsset {
+    const asset = this.assets.get(field);
+    if (!asset) {
+      throw new ValidationError(`Не передан файл в поле "${field}".`, { field });
+    }
+    return asset;
+  }
+}
+
 export class MultipartRequestParser {
   constructor(private readonly maxRequestSize: ByteSize) {}
 
-  async parse(request: Request, fields: readonly string[]): Promise<Result<Map<string, BinaryAsset>, AppError>> {
+  async parse(request: Request, fields: readonly string[]): Promise<Result<MultipartAssets, AppError>> {
     const contentType = request.headers.get("content-type") ?? "";
     if (!contentType.includes("multipart/form-data")) {
       return Result.err(new ValidationError("Ожидается multipart/form-data.", { contentType }));
@@ -34,15 +50,6 @@ export class MultipartRequestParser {
       }
       assets.set(field, await BinaryAsset.fromBlob(entry, entry.name || `${field}.jpg`));
     }
-    return Result.ok(assets);
-  }
-
-  readInteger(form: FormData, field: string): number | undefined {
-    const raw = form.get(field);
-    if (typeof raw !== "string") {
-      return undefined;
-    }
-    const parsed = Number.parseInt(raw, 10);
-    return Number.isFinite(parsed) ? parsed : undefined;
+    return Result.ok(MultipartAssets.from(assets));
   }
 }

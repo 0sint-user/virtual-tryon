@@ -27,7 +27,7 @@ export class DirectAssetRelay implements IAssetRelay {
       if (ByteSize.fromBytes(bytes.byteLength).isGreaterThan(this.maxSize)) {
         return Result.err(new ProviderUnavailableError("Изображение слишком большое для передачи."));
       }
-      return Result.ok({ bytes, contentType: response.headers.get("content-type") ?? "image/png" });
+      return Result.ok(RelayedAsset.of(bytes, response.headers.get("content-type") ?? "image/png"));
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "TimeoutError") {
         return Result.err(new ProviderTimeoutError("Хранилище не ответило вовремя."));

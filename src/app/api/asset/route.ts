@@ -32,11 +32,11 @@ export async function GET(request: Request): Promise<Response> {
   const asDownload = params.get("mode") === "download";
   const extension = extensionByType[asset.contentType] ?? "png";
 
-  return new NextResponse(asset.bytes as unknown as BodyInit, {
+  return new NextResponse(asset.toArrayBuffer(), {
     status: 200,
     headers: {
       "Content-Type": asset.contentType,
-      "Content-Length": String(asset.bytes.byteLength),
+      "Content-Length": String(asset.size.bytes),
       "Cache-Control": "private, max-age=600",
       ...(asDownload ? { "Content-Disposition": `attachment; filename="virtual-tryon.${extension}"` } : {}),
     },

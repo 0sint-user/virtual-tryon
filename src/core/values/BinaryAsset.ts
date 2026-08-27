@@ -59,7 +59,11 @@ export class BinaryAsset {
     return this.isJpegBySignature || this.isPngBySignature || this.isWebpBySignature || this.isHeicBySignature;
   }
 
+  toArrayBuffer(): ArrayBuffer {
+    return this.bytes.buffer.slice(this.bytes.byteOffset, this.bytes.byteOffset + this.bytes.byteLength) as ArrayBuffer;
+  }
+
   toBlob(): Blob {
-    return new Blob([this.bytes as unknown as BlobPart], { type: this.mimeType.value });
+    return new Blob([this.toArrayBuffer()], { type: this.mimeType.value });
   }
 }

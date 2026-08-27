@@ -1,7 +1,7 @@
 import { JobDto, RuntimeInfoDto } from "@/application/dto/contract";
 import { ImageRole } from "@/core/entities/ImageRole";
 import { JobStatus } from "@/core/entities/JobStatus";
-import { AppError, SerializedError } from "@/core/errors/AppError";
+import { AppError, ConfigurationError, SerializedError } from "@/core/errors/AppError";
 import { ByteSize } from "@/core/values/ByteSize";
 import { ValidationPipeline } from "@/domain/validation/ValidationPipeline";
 import { ImageCandidate } from "@/domain/validation/ImageCandidate";
@@ -117,9 +117,7 @@ export class TryOnSession {
   }
 
   async attach(role: ImageRole, file: File): Promise<void> {
-    if (!this.pipeline) {
-      await this.initialize();
-    }
+    const pipeline = await this.requirePipeline();
     this.state.images[role]?.dispose();
     this.patch({
       images: { ...this.state.images, [role]: null },
@@ -127,7 +125,7 @@ export class TryOnSession {
       fieldErrors: { ...this.state.fieldErrors, [role]: null },
     });
 
-    const outcome = await this.pipeline!.prepare(role, file, (stage) => {
+    const outcome = await pipeline.prepare(role, file, (stage) => {
       this.patch({ stages: { ...this.state.stages, [role]: stage } });
     });
 
@@ -146,6 +144,16 @@ export class TryOnSession {
         });
       },
     });
+  }
+
+  private async requirePipeline(): Promise<ImagePreparationPipeline> {
+    if (!this.pipeline) {
+      await this.initialize();
+    }
+    if (!this.pipeline) {
+      throw new ConfigurationError("Обработчик фотографий не инициализирован.");
+    }
+    return this.pipeline;
   }
 
   detach(role: ImageRole): void {

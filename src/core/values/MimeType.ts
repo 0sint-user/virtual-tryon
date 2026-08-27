@@ -16,7 +16,8 @@ export class MimeType {
   private constructor(readonly value: string) {}
 
   static parse(raw: string | null | undefined): MimeType {
-    const normalized = (raw ?? "").split(";")[0]!.trim().toLowerCase();
+    const [declared = ""] = (raw ?? "").split(";");
+    const normalized = declared.trim().toLowerCase();
     return new MimeType(normalized);
   }
 

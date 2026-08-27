@@ -17,11 +17,11 @@ export class GeneratedImage {
     height?: number | null;
     fileSize?: number | null;
   }): GeneratedImage {
-    const hasDimensions = Boolean(input.width && input.height);
+    const dimensions = input.width && input.height ? Dimensions.of(input.width, input.height) : null;
     return new GeneratedImage(
       input.url,
       MimeType.parse(input.contentType ?? "image/png"),
-      hasDimensions ? Dimensions.of(input.width!, input.height!) : null,
+      dimensions,
       typeof input.fileSize === "number" ? ByteSize.fromBytes(input.fileSize) : null,
     );
   }

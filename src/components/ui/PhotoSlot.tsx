@@ -27,6 +27,7 @@ interface PhotoSlotProps {
 export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }: PhotoSlotProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = stage !== null;
+  const openPicker = () => inputRef.current?.click();
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -53,7 +54,7 @@ export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }:
       >
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={openPicker}
           disabled={busy}
           aria-label={`${ImageRoleDescriptor.label(role)}: выбрать фото`}
           className="relative flex aspect-[3/4] h-[clamp(72px,20vw,104px)] shrink-0 items-center justify-center overflow-hidden rounded-[16px] border border-stroke bg-canvas-warm"
@@ -63,7 +64,7 @@ export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }:
           ) : (
             <RoleGlyph role={role} />
           )}
-          {busy && (
+          {stage !== null && (
             <span className="absolute inset-0 flex items-center justify-center bg-surface/75">
               <span className="h-5 w-5 rounded-full border-2 border-stroke border-t-second animate-spin-slow" />
             </span>
@@ -78,8 +79,8 @@ export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }:
             {image && !busy && <CheckBadge />}
           </p>
 
-          {busy ? (
-            <p className="mt-1.5 text-[12px] leading-snug text-second">{stageLabels[stage!]}</p>
+          {stage !== null ? (
+            <p className="mt-1.5 text-[12px] leading-snug text-second">{stageLabels[stage]}</p>
           ) : image ? (
             <SlotMeta image={image} />
           ) : (
@@ -89,13 +90,13 @@ export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }:
           <div className="mt-2 flex gap-1.5">
             {image && !busy ? (
               <>
-                <SlotAction onClick={() => inputRef.current?.click()}>Заменить</SlotAction>
+                <SlotAction onClick={openPicker}>Заменить</SlotAction>
                 <SlotAction onClick={onClear} tone="quiet">
                   Удалить
                 </SlotAction>
               </>
             ) : (
-              <SlotAction onClick={() => inputRef.current?.click()} tone="accent" disabled={busy}>
+              <SlotAction onClick={openPicker} tone="accent" disabled={busy}>
                 {busy ? "Готовим…" : "Загрузить"}
               </SlotAction>
             )}

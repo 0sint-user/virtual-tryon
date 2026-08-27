@@ -19,8 +19,8 @@ export async function POST(request: Request): Promise<Response> {
 
     const assets = parsed.unwrap();
     const outcome = await container.submitTryOn.execute({
-      person: assets.get(FormFields.person)!,
-      product: assets.get(FormFields.product)!,
+      person: assets.require(FormFields.person),
+      product: assets.require(FormFields.product),
       signal: request.signal,
     });
 
