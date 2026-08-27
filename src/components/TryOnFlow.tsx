@@ -36,7 +36,7 @@ export function TryOnFlow() {
         onRestart={() => session.restart()}
         demo={state.runtime?.mocked ?? false}
       />
-      <div key={state.phase} className="flex min-h-0 flex-1 flex-col pt-4 animate-rise">
+      <div key={state.phase} className="flex min-h-0 flex-1 flex-col pt-3 animate-rise">
         {screens[state.phase]}
       </div>
     </div>

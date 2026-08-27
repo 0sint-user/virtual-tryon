@@ -33,7 +33,7 @@ export function ResultScreen({ session, state }: { session: TryOnSession; state:
     setSaveError(null);
     setNotice(null);
     try {
-      const outcome = await saver.save(generated.url);
+      const outcome = await saver.save(remote.url ?? generated.url);
       setNotice(outcome === SaveOutcome.Shared ? "Отправлено" : "Файл сохранён");
     } catch {
       setSaveError("Не удалось сохранить. Задержи палец на фото и выбери «Сохранить».");

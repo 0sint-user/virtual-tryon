@@ -26,7 +26,7 @@ export class LoadedImage {
 export class RemoteImageLoader {
   constructor(
     private readonly saver: ImageSaver = new ImageSaver(),
-    private readonly timeoutMs = 30000,
+    private readonly timeoutMs = 90000,
   ) {}
 
   async load(sourceUrl: string, signal?: AbortSignal): Promise<Result<LoadedImage, AppError>> {

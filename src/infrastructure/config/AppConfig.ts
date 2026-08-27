@@ -164,6 +164,46 @@ export class JobPolicyConfig {
   }
 }
 
+export const RelayStrategy = {
+  Auto: "auto",
+  Direct: "direct",
+  Chunked: "chunked",
+} as const;
+
+export type RelayStrategy = (typeof RelayStrategy)[keyof typeof RelayStrategy];
+
+export class AssetRelayConfig {
+  private constructor(
+    readonly strategy: RelayStrategy,
+    readonly chunkSize: number,
+    readonly concurrency: number,
+    readonly chunkTimeoutMs: number,
+    readonly chunkAttempts: number,
+    readonly directTimeoutMs: number,
+    readonly maxSize: ByteSize,
+  ) {}
+
+  static fromEnvironment(reader: EnvironmentReader): AssetRelayConfig {
+    const requested = reader.string("ASSET_RELAY_STRATEGY", RelayStrategy.Auto).toLowerCase();
+    const strategy: RelayStrategy =
+      requested === RelayStrategy.Direct
+        ? RelayStrategy.Direct
+        : requested === RelayStrategy.Chunked
+          ? RelayStrategy.Chunked
+          : RelayStrategy.Auto;
+
+    return new AssetRelayConfig(
+      strategy,
+      reader.integer("ASSET_RELAY_CHUNK_KB", 16, { min: 4, max: 1024 }) * 1024,
+      reader.integer("ASSET_RELAY_CONCURRENCY", 2, { min: 1, max: 16 }),
+      reader.integer("ASSET_RELAY_CHUNK_TIMEOUT_MS", 12000, { min: 2000, max: 60000 }),
+      reader.integer("ASSET_RELAY_CHUNK_ATTEMPTS", 3, { min: 1, max: 6 }),
+      reader.integer("ASSET_RELAY_DIRECT_TIMEOUT_MS", 9000, { min: 2000, max: 120000 }),
+      ByteSize.fromMegabytes(reader.integer("ASSET_RELAY_MAX_MB", 20, { min: 1, max: 100 })),
+    );
+  }
+}
+
 export class MockConfig {
   private constructor(
     readonly queueDelayMs: number,
@@ -189,6 +229,7 @@ export class AppConfig {
     readonly uploads: UploadLimits,
     readonly job: JobPolicyConfig,
     readonly mock: MockConfig,
+    readonly assetRelay: AssetRelayConfig,
     readonly verboseLogging: boolean,
   ) {}
 
@@ -206,6 +247,7 @@ export class AppConfig {
       UploadLimits.fromEnvironment(reader),
       JobPolicyConfig.fromEnvironment(reader),
       MockConfig.fromEnvironment(reader),
+      AssetRelayConfig.fromEnvironment(reader),
       reader.boolean("VERBOSE_LOGGING", process.env.NODE_ENV !== "production"),
     );
   }

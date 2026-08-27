@@ -2,6 +2,7 @@ import { CancelTryOnJobUseCase } from "@/application/usecases/CancelTryOnJobUseC
 import { GetTryOnJobUseCase } from "@/application/usecases/GetTryOnJobUseCase";
 import { SubmitTryOnUseCase } from "@/application/usecases/SubmitTryOnUseCase";
 import { TryOnJobPresenter } from "@/application/dto/TryOnJobPresenter";
+import { IAssetRelay } from "@/core/ports/IAssetRelay";
 import { IAssetUploader } from "@/core/ports/IAssetUploader";
 import { IClock, SystemClock } from "@/core/ports/IClock";
 import { ILogger } from "@/core/ports/ILogger";
@@ -9,8 +10,12 @@ import { ITryOnProvider } from "@/core/ports/ITryOnProvider";
 import { BinaryAsset } from "@/core/values/BinaryAsset";
 import { ValidationPipeline } from "@/domain/validation/ValidationPipeline";
 import { MagicNumberRule, MaxSizeRule, MinSizeRule, SupportedFormatRule } from "@/domain/validation/rules";
-import { AppConfig } from "@/infrastructure/config/AppConfig";
+import { AppConfig, RelayStrategy } from "@/infrastructure/config/AppConfig";
 import { ApiResponder } from "@/infrastructure/http/ApiResponder";
+import { ChunkedAssetRelay } from "@/infrastructure/http/ChunkedAssetRelay";
+import { DirectAssetRelay } from "@/infrastructure/http/DirectAssetRelay";
+import { FallbackAssetRelay } from "@/infrastructure/http/FallbackAssetRelay";
+import { IsolatedSocketTransport } from "@/infrastructure/http/IsolatedSocketTransport";
 import { HttpClient } from "@/infrastructure/http/HttpClient";
 import { ConsoleLogger } from "@/infrastructure/logging/ConsoleLogger";
 import { ProviderFactory } from "./ProviderFactory";
@@ -39,6 +44,7 @@ export class ServiceContainer {
   private readonly cancelRef: Lazy<CancelTryOnJobUseCase>;
   private readonly presenterRef: Lazy<TryOnJobPresenter>;
   private readonly responderRef: Lazy<ApiResponder>;
+  private readonly assetRelayRef: Lazy<IAssetRelay>;
 
   private constructor(readonly config: AppConfig) {
     this.clockRef = new Lazy<IClock>(() => new SystemClock());
@@ -71,6 +77,26 @@ export class ServiceContainer {
     this.cancelRef = new Lazy(() => new CancelTryOnJobUseCase(this.provider));
     this.presenterRef = new Lazy(() => new TryOnJobPresenter(config.job));
     this.responderRef = new Lazy(() => new ApiResponder(this.logger.child("api")));
+    this.assetRelayRef = new Lazy<IAssetRelay>(() => {
+      const relay = config.assetRelay;
+      const direct = new DirectAssetRelay(relay.directTimeoutMs, relay.maxSize);
+      if (relay.strategy === RelayStrategy.Direct) {
+        return direct;
+      }
+
+      const chunked = new ChunkedAssetRelay(new IsolatedSocketTransport(), this.logger.child("asset-relay"), {
+        chunkSize: relay.chunkSize,
+        concurrency: relay.concurrency,
+        chunkTimeoutMs: relay.chunkTimeoutMs,
+        chunkAttempts: relay.chunkAttempts,
+        maxSize: relay.maxSize,
+      });
+
+      if (relay.strategy === RelayStrategy.Chunked) {
+        return chunked;
+      }
+      return new FallbackAssetRelay(direct, chunked, this.logger.child("asset-relay"));
+    });
   }
 
   static current(): ServiceContainer {
@@ -125,5 +151,9 @@ export class ServiceContainer {
 
   get responder(): ApiResponder {
     return this.responderRef.get();
+  }
+
+  get assetRelay(): IAssetRelay {
+    return this.assetRelayRef.get();
   }
 }
