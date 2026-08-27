@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
+const runningOnVercel = Boolean(process.env.VERCEL);
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  output: runningOnVercel ? undefined : "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
