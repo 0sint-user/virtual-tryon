@@ -9,34 +9,45 @@ export function PrimaryButton({ children, className = "", disabled, ...rest }: B
     <button
       {...rest}
       disabled={disabled}
-      className={`group relative w-full overflow-hidden rounded-full px-6 py-4 text-[17px] font-semibold tracking-[-0.01em] text-white transition-all duration-200 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-35 ${className}`}
+      className={`relative h-14 w-full overflow-hidden rounded-[var(--radius-control)] px-6 text-[16px] font-semibold text-white transition-transform duration-150 active:scale-[0.99] disabled:pointer-events-none ${
+        disabled ? "bg-stroke text-faint" : "gold-surface"
+      } ${className}`}
     >
-      <span className="absolute inset-0 accent-gradient" />
-      <span className="absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100 bg-white/12" />
       {!disabled && (
-        <span className="absolute inset-y-0 -left-1/3 w-1/3 skew-x-[-18deg] bg-white/22 blur-md animate-shimmer" />
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/4 skew-x-[-18deg] bg-white/25 blur-md animate-sheen" />
       )}
       <span className="relative flex items-center justify-center gap-2">{children}</span>
     </button>
   );
 }
 
-export function SecondaryButton({ children, className = "", ...rest }: ButtonProps) {
+export function OutlineButton({ children, className = "", ...rest }: ButtonProps) {
   return (
     <button
       {...rest}
-      className={`w-full rounded-full border border-hairline-strong bg-white/[0.04] px-6 py-4 text-[16px] font-medium text-ink transition-all duration-200 hover:bg-white/[0.08] active:scale-[0.985] disabled:opacity-40 ${className}`}
+      className={`h-12 w-full rounded-[16px] border border-stroke bg-surface px-4 text-[15px] font-medium text-main transition-colors duration-150 hover:border-second/50 active:bg-canvas-warm disabled:opacity-45 ${className}`}
     >
       <span className="flex items-center justify-center gap-2">{children}</span>
     </button>
   );
 }
 
-export function TextButton({ children, className = "", ...rest }: ButtonProps) {
+export function AccentOutlineButton({ children, className = "", ...rest }: ButtonProps) {
   return (
     <button
       {...rest}
-      className={`rounded-full px-3 py-2 text-[14px] font-medium text-ink-muted transition-colors hover:text-ink active:text-ink ${className}`}
+      className={`h-12 w-full rounded-[16px] border border-second/40 bg-surface px-4 text-[15px] font-semibold text-second transition-colors duration-150 hover:bg-canvas-warm active:bg-canvas-warm disabled:opacity-45 ${className}`}
+    >
+      <span className="flex items-center justify-center gap-2">{children}</span>
+    </button>
+  );
+}
+
+export function QuietButton({ children, className = "", ...rest }: ButtonProps) {
+  return (
+    <button
+      {...rest}
+      className={`rounded-full px-4 py-2.5 text-[14px] font-medium text-muted transition-colors hover:text-main ${className}`}
     >
       {children}
     </button>

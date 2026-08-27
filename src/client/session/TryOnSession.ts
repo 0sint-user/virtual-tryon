@@ -105,6 +105,11 @@ export class TryOnSession {
     this.patch({ phase: SessionPhase.Upload, error: null });
   }
 
+  toIntro(): void {
+    this.stopPolling();
+    this.patch({ phase: SessionPhase.Intro, error: null });
+  }
+
   backToUpload(): void {
     this.stopPolling();
     this.estimator.reset();

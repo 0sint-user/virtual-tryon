@@ -1,22 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Prata } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "cyrillic"], display: "swap" });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin", "cyrillic"], display: "swap" });
+const prata = Prata({ variable: "--font-prata", weight: "400", subsets: ["latin", "cyrillic"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Виртуальная примерочная",
+  title: "LOOKSI AI — виртуальная примерка",
   description: "Загрузите фото в полный рост и фото вещи — нейросеть покажет, как она сядет на вас.",
-  applicationName: "Виртуальная примерочная",
-  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Примерочная" },
+  applicationName: "LOOKSI AI",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "LOOKSI AI" },
   formatDetection: { telephone: false },
   robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08080c",
-  colorScheme: "dark",
+  themeColor: "#f7f3ee",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -25,8 +25,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>{children}</body>
+    <html lang="ru" className={`${inter.variable} ${prata.variable}`}>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

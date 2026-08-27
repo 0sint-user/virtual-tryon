@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useRef, type ChangeEvent } from "react";
+import { useRef, type ChangeEvent } from "react";
 import { PreparationStage } from "@/client/imaging/ImagePreparationPipeline";
 import { PreparedImage } from "@/client/imaging/PreparedImage";
 import { ImageRole, ImageRoleDescriptor } from "@/core/entities/ImageRole";
+import { AccentOutlineButton, OutlineButton } from "./Buttons";
 import { ErrorNotice } from "./ErrorNotice";
 
 const stageLabels: Record<PreparationStage, string> = {
@@ -26,7 +27,6 @@ interface PhotoSlotProps {
 
 export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }: PhotoSlotProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const inputId = useId();
   const busy = stage !== null;
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -38,74 +38,54 @@ export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }:
   };
 
   return (
-    <div className="animate-rise" style={{ animationDelay: `${index * 70}ms` }}>
+    <div className="animate-rise" style={{ animationDelay: `${index * 80}ms` }}>
       <input
         ref={inputRef}
-        id={inputId}
         type="file"
         accept="image/*,.heic,.heif,.HEIC,.HEIF"
         className="sr-only"
         onChange={handleChange}
       />
 
-      <div
-        className={`surface-card relative overflow-hidden transition-all duration-300 ${
-          error ? "border-danger/40" : image ? "border-accent/35" : ""
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={busy}
-          aria-label={`${ImageRoleDescriptor.label(role)}: выбрать фото`}
-          className="flex w-full items-center gap-4 p-3.5 text-left disabled:cursor-progress"
-        >
-          <SlotThumbnail role={role} image={image} busy={busy} />
+      <div className="card-surface overflow-hidden p-4">
+        <div className="flex items-center gap-3">
+          <span className="display-title text-[19px] leading-none">{ImageRoleDescriptor.label(role)}</span>
+          {image && !busy && (
+            <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" aria-hidden>
+              <circle cx="10" cy="10" r="9" fill="var(--color-success)" />
+              <path d="m6 10.3 2.6 2.5L14 7.6" stroke="#fff" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </div>
 
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold tracking-[-0.01em] text-ink">
-              {ImageRoleDescriptor.label(role)}
-            </span>
+        <div className="mt-3 flex items-center gap-3.5">
+          <SlotThumbnail role={role} image={image} busy={busy} />
+          <div className="min-w-0 flex-1">
             {busy ? (
-              <span className="mt-1 flex items-center gap-2 text-[13px] text-accent-soft">
-                <span className="h-3 w-3 shrink-0 rounded-full border-2 border-accent-soft/30 border-t-accent-soft animate-spin-slow" />
+              <p className="flex items-center gap-2 text-[13px] text-second">
+                <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-stroke border-t-second animate-spin-slow" />
                 {stageLabels[stage!]}
-              </span>
+              </p>
             ) : image ? (
               <SlotMeta image={image} />
             ) : (
-              <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">
-                {ImageRoleDescriptor.hint(role)}
-              </span>
+              <p className="text-[13px] leading-snug text-muted">{ImageRoleDescriptor.hint(role)}</p>
             )}
-          </span>
-
-          {!image && !busy && (
-            <span className="flex h-9 shrink-0 items-center rounded-full border border-hairline-strong px-4 text-[13px] font-medium text-ink">
-              Выбрать
-            </span>
-          )}
-        </button>
-
-        {image && !busy && (
-          <div className="flex items-center gap-1 border-t border-hairline px-3 py-1.5">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink"
-            >
-              Заменить
-            </button>
-            <span className="h-3 w-px bg-hairline-strong" />
-            <button
-              type="button"
-              onClick={onClear}
-              className="rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-muted transition-colors hover:text-danger"
-            >
-              Удалить
-            </button>
           </div>
-        )}
+        </div>
+
+        <div className="mt-3.5 flex gap-2">
+          {image && !busy ? (
+            <>
+              <OutlineButton onClick={() => inputRef.current?.click()}>Заменить</OutlineButton>
+              <OutlineButton onClick={onClear}>Удалить</OutlineButton>
+            </>
+          ) : (
+            <AccentOutlineButton onClick={() => inputRef.current?.click()} disabled={busy}>
+              {busy ? "Готовим…" : "Загрузить фото"}
+            </AccentOutlineButton>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -119,28 +99,28 @@ export function PhotoSlot({ role, index, image, stage, error, onPick, onClear }:
 
 function SlotThumbnail({ role, image, busy }: { role: ImageRole; image: PreparedImage | null; busy: boolean }) {
   return (
-    <span className="relative flex h-[74px] w-[74px] shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-slot)] border border-hairline bg-surface">
+    <span className="relative flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] border border-stroke bg-canvas-warm">
       {image ? (
         <img src={image.previewUrl} alt="" className="h-full w-full object-cover" />
       ) : (
         <RoleGlyph role={role} />
       )}
-      {busy && <span className="absolute inset-0 bg-canvas/65 backdrop-blur-[2px]" />}
+      {busy && <span className="absolute inset-0 bg-surface/70" />}
     </span>
   );
 }
 
 function SlotMeta({ image }: { image: PreparedImage }) {
   return (
-    <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-      <span className="rounded-full bg-white/8 px-2 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums">
+    <span className="flex flex-wrap items-center gap-1.5">
+      <span className="rounded-full bg-canvas-warm px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted">
         {image.dimensions.toString()}
       </span>
-      <span className="rounded-full bg-white/8 px-2 py-0.5 text-[11px] font-medium text-ink-muted tabular-nums">
+      <span className="rounded-full bg-canvas-warm px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted">
         {image.originalSize.format()} → {image.size.format()}
       </span>
       {image.wasConverted && (
-        <span className="rounded-full bg-accent/18 px-2 py-0.5 text-[11px] font-medium text-accent-soft">HEIC → JPEG</span>
+        <span className="rounded-full bg-second/12 px-2 py-0.5 text-[11px] font-semibold text-second">HEIC → JPEG</span>
       )}
     </span>
   );
@@ -149,19 +129,19 @@ function SlotMeta({ image }: { image: PreparedImage }) {
 function RoleGlyph({ role }: { role: ImageRole }) {
   if (role === ImageRole.Person) {
     return (
-      <svg viewBox="0 0 32 32" className="h-8 w-8 text-ink-faint" fill="none" aria-hidden>
-        <circle cx="16" cy="8.5" r="4" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M9 15.5h14l-2 6h-10z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M12.5 21.5v7M19.5 21.5v7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <svg viewBox="0 0 32 32" className="h-8 w-8 text-faint" fill="none" aria-hidden>
+        <circle cx="16" cy="8.5" r="4" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M9 15.5h14l-2 6h-10z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M12.5 21.5v7M19.5 21.5v7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 32 32" className="h-8 w-8 text-ink-faint" fill="none" aria-hidden>
+    <svg viewBox="0 0 32 32" className="h-8 w-8 text-faint" fill="none" aria-hidden>
       <path
         d="M12 5.5 6.5 8.5l2 4.5 2-1v14h11v-14l2 1 2-4.5L20 5.5a4 4 0 0 1-8 0Z"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
     </svg>
