@@ -23,7 +23,7 @@ export function UploadScreen({ session, state }: { session: TryOnSession; state:
       heading={
         <ScreenHeading
           title="Загрузи свои фото"
-          subtitle="Ты в полный рост и вещь, которую примеряем. HEIC с айфона тоже подойдёт."
+          subtitle="Ты в полный рост и вещь, которую примеряем."
         />
       }
       footer={

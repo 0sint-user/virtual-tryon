@@ -44,6 +44,10 @@ export class MimeType {
     return this.value.length === 0;
   }
 
+  get subtype(): string {
+    return this.value.split("/")[1] ?? this.value;
+  }
+
   get isHeic(): boolean {
     return MimeType.heicTypes.has(this.value);
   }

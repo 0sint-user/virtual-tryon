@@ -19,11 +19,21 @@ export class SupportedFormatRule extends ValidationRule<ImageCandidate> {
       });
     }
     if (!candidate.mimeType.isSupported) {
-      return new UnsupportedFormatError(`Формат ${candidate.mimeType.extension.toUpperCase()} не поддерживается.`, {
-        mimeType: candidate.mimeType.value,
-      });
+      return new UnsupportedFormatError(
+        `Формат ${SupportedFormatRule.describe(candidate)} не поддерживается. Подойдут JPEG, PNG, HEIC, WebP.`,
+        { mimeType: candidate.mimeType.value },
+      );
     }
     return null;
+  }
+
+  private static describe(candidate: ImageCandidate): string {
+    const segments = candidate.fileName.split(".");
+    const extension = segments.length > 1 ? segments.pop()! : "";
+    if (extension.length > 0 && extension.length <= 5) {
+      return extension.toUpperCase();
+    }
+    return candidate.mimeType.subtype.toUpperCase();
   }
 }
 
