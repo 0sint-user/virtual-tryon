@@ -26,7 +26,7 @@ export function AppHeader({ onBack, onRestart, demo }: AppHeaderProps) {
   }, [menuOpen]);
 
   return (
-    <header className="relative flex h-12 shrink-0 items-center justify-between">
+    <header className="relative grid h-12 shrink-0 grid-cols-[auto_1fr_auto] items-center gap-1">
       <button
         type="button"
         onClick={() => onBack?.()}
@@ -39,16 +39,16 @@ export function AppHeader({ onBack, onRestart, demo }: AppHeaderProps) {
         </svg>
       </button>
 
-      <span className="absolute left-1/2 -translate-x-1/2 text-[12px] font-bold uppercase tracking-[0.08em] text-second">
-        LOOKSI AI
-      </span>
-
-      <div ref={containerRef} className="flex items-center gap-2">
+      <span className="flex min-w-0 items-center justify-center gap-1.5 overflow-hidden">
+        <span className="truncate text-[12px] font-bold uppercase tracking-[0.08em] text-second">LOOKSI AI</span>
         {demo && (
-          <span className="rounded-full border border-stroke bg-surface px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">
+          <span className="shrink-0 rounded-full border border-stroke bg-surface px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">
             демо
           </span>
         )}
+      </span>
+
+      <div ref={containerRef} className="flex items-center justify-end">
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}

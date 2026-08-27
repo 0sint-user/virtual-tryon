@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 interface ScreenLayoutProps {
-  heading: ReactNode;
+  heading?: ReactNode;
   children: ReactNode;
   footer: ReactNode;
   scrollable?: boolean;
@@ -10,7 +10,7 @@ interface ScreenLayoutProps {
 export function ScreenLayout({ heading, children, footer, scrollable = true }: ScreenLayoutProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0">{heading}</div>
+      {heading && <div className="shrink-0">{heading}</div>}
       <div
         className={`mt-3 flex min-h-0 flex-1 flex-col ${
           scrollable ? "overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""

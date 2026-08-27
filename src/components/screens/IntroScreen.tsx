@@ -1,6 +1,7 @@
 "use client";
 
 import { PrimaryButton } from "@/components/ui/Buttons";
+import { ScreenLayout } from "@/components/ui/ScreenLayout";
 
 const benefits = [
   { title: "Загрузи себя", text: "Одно фото в полный рост" },
@@ -10,24 +11,34 @@ const benefits = [
 
 export function IntroScreen({ onStart }: { onStart: () => void }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="shrink-0">
-        <h1 className="display-title text-center text-[clamp(28px,8.6vw,38px)] leading-[1.1] animate-rise">
-          Примерь свой
-          <br />
-          <span className="text-second">WOW-образ</span>
-        </h1>
-        <p
-          className="mx-auto mt-2 max-w-[32ch] text-center text-[clamp(12px,3.5vw,14px)] leading-snug text-muted animate-rise"
-          style={{ animationDelay: "60ms" }}
-        >
-          Загрузи своё фото и фото вещи — увидишь, как она сядет именно на тебя.
-        </p>
-      </div>
-
+    <ScreenLayout
+      heading={
+        <>
+          <h1 className="display-title text-center text-[clamp(26px,8.4vw,38px)] leading-[1.1] animate-rise">
+            Примерь свой
+            <br />
+            <span className="text-second">WOW-образ</span>
+          </h1>
+          <p
+            className="mx-auto mt-2 max-w-[32ch] text-center text-[clamp(12px,3.4vw,14px)] leading-snug text-muted animate-rise"
+            style={{ animationDelay: "60ms" }}
+          >
+            Загрузи своё фото и фото вещи — увидишь, как она сядет именно на тебя.
+          </p>
+        </>
+      }
+      footer={
+        <>
+          <PrimaryButton onClick={onStart}>Узнать свой результат</PrimaryButton>
+          <p className="mt-2 text-center text-[11px] leading-tight text-faint">
+            Фото обрабатываются на устройстве и не сохраняются
+          </p>
+        </>
+      }
+    >
       <HeroCanvas />
 
-      <ol className="flex shrink-0 flex-col gap-1.5">
+      <ol className="mt-3 flex shrink-0 flex-col gap-1.5">
         {benefits.map((benefit, index) => (
           <li
             key={benefit.title}
@@ -38,39 +49,34 @@ export function IntroScreen({ onStart }: { onStart: () => void }) {
               {index + 1}
             </span>
             <span className="min-w-0">
-              <span className="block text-[14px] font-semibold leading-tight text-main">{benefit.title}</span>
-              <span className="block text-[12px] leading-tight text-muted">{benefit.text}</span>
+              <span className="block text-[clamp(13px,3.8vw,14px)] font-semibold leading-tight text-main">
+                {benefit.title}
+              </span>
+              <span className="block text-[clamp(11px,3.2vw,12px)] leading-tight text-muted">{benefit.text}</span>
             </span>
           </li>
         ))}
       </ol>
-
-      <div className="shrink-0 animate-rise" style={{ animationDelay: "440ms" }}>
-        <PrimaryButton onClick={onStart}>Узнать свой результат</PrimaryButton>
-        <p className="mt-2 text-center text-[11px] leading-tight text-faint">
-          Фото обрабатываются на устройстве и не сохраняются
-        </p>
-      </div>
-    </div>
+    </ScreenLayout>
   );
 }
 
 function HeroCanvas() {
   return (
     <div
-      className="relative min-h-[132px] flex-1 overflow-hidden rounded-[var(--radius-card)] border border-stroke animate-rise"
+      className="relative min-h-[112px] flex-1 overflow-hidden rounded-[var(--radius-card)] border border-stroke animate-rise"
       style={{ animationDelay: "120ms" }}
     >
       <div className="absolute inset-0 bg-[linear-gradient(135deg,#fbf5ec_0%,#f0e2d0_52%,#e6d2ba_100%)]" />
       <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/70" />
 
       <div className="absolute inset-0 grid grid-cols-2">
-        <div className="flex flex-col items-center justify-center gap-2">
-          <PersonGlyph className="h-[22%] max-h-24 min-h-12 w-auto text-main/25" />
+        <div className="flex flex-col items-center justify-center gap-1.5">
+          <PersonGlyph className="h-[26%] max-h-20 min-h-10 w-auto text-main/25" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-main/45">До</span>
         </div>
-        <div className="flex flex-col items-center justify-center gap-2">
-          <DressedGlyph className="h-[22%] max-h-24 min-h-12 w-auto text-second/70" />
+        <div className="flex flex-col items-center justify-center gap-1.5">
+          <DressedGlyph className="h-[26%] max-h-20 min-h-10 w-auto text-second/70" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-second">После</span>
         </div>
       </div>
